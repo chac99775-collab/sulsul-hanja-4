@@ -28,7 +28,7 @@ SHOTS = os.path.join(HERE, "shots")
 os.makedirs(SHOTS, exist_ok=True)
 FONT_DIR = os.path.join(ROOT, "hanja_build", "shared", "fonts")
 RESULT_FILE = os.path.join(HERE, "test_result.txt")
-FONT_BASE = ""   # 로컬 실행은 '' (상대 경로) · --url 라이브 실행은 로컬 폰트 서버 주소
+FONT_BASE = ""   # 테스트 폰트 CSS 접두사 (비어 있으면 '/__fonts/...' 상대 경로)
 
 DATA, QUESTIONS = build_web.build_data()
 ENTRIES = DATA["entries"]
@@ -156,16 +156,15 @@ def main():
     ap.add_argument("--url", default=None, help="라이브 URL 테스트 (예: https://chac99775-collab.github.io/sulsul-hanja-4/)")
     args, _ = ap.parse_known_args()
     live = bool(args.url)
-    httpd, local_url = start_server()
+    httpd = None
     if live:
         url = args.url
-        FONT_BASE = local_url.rsplit("/index.html", 1)[0]
         SHOTS = os.path.join(HERE, "shots_live")
         RESULT_FILE = os.path.join(HERE, "test_result_live.txt")
         os.makedirs(SHOTS, exist_ok=True)
         print("LIVE URL:", url)
     else:
-        url = local_url
+        httpd, url = start_server()
     results = []
     console_errors = []
     page_errors = []
@@ -227,6 +226,18 @@ def main():
         browser = p.chromium.launch()
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                   locale="ko-KR", timezone_id="Asia/Seoul")
+        if live:
+            # 라이브(https) 페이지에서는 같은 출처의 /__fonts/* 요청을 로컬 테스트 폰트로 가로채 서빙
+            def _serve_font(route):
+                name = os.path.basename(route.request.url.split("?")[0])
+                fp = os.path.join(FONT_DIR, name)
+                if os.path.exists(fp):
+                    ctype = "font/otf" if name.endswith(".otf") else "font/ttf"
+                    with open(fp, "rb") as ff:
+                        route.fulfill(status=200, content_type=ctype, body=ff.read())
+                else:
+                    route.fulfill(status=404, body=b"")
+            ctx.route("**/__fonts/**", _serve_font)
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: page_errors.append(str(e)))
@@ -703,7 +714,8 @@ def main():
         page.set_viewport_size({"width": 390, "height": 844})
 
         browser.close()
-    httpd.shutdown()
+    if httpd:
+        httpd.shutdown()
 
     print()
     passed = sum(1 for _, c, _ in results if c)
