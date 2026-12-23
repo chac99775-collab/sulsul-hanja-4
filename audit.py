@@ -183,15 +183,20 @@ def main():
     ext = re.findall(r'(?:src|href)\s*=\s*["\']((?:https?:)?//[^"\']*)["\']', html)
     urls = re.findall(r'https?://[^\s"\'<>)]+', html)
     assert not ext, ext
-    assert urls == ["https://blog.naver.com/narcoticsh"], urls
-    assert "📖 인쇄용 PDF 교재 · 영상 보러 가기" in html
-    assert "https://blog.naver.com/narcoticsh" in html and html.count("https://blog.naver.com/narcoticsh") == 1
+    assert urls == ["https://blog.naver.com/narcoticsh", "https://www.youtube.com/@sulsul_hanja"], urls
+    assert "📖 PDF 교재" in html and "▶ 영상 보기" in html
+    assert "인쇄용 PDF 교재 · 영상 보러 가기" not in html
+    assert html.count("https://blog.naver.com/narcoticsh") == 1
+    assert html.count("https://www.youtube.com/@sulsul_hanja") == 1
+    assert html.count('id="book-link"') == 1 and html.count('id="video-link"') == 1
     assert "const STATE_KEY = 'sulsul_hanja_g4_state_v1';" in html
-    assert set(re.findall(r"sulsul_[a-z0-9_]+", html)) == {"sulsul_hanja_g4_state_v1"}
+    # 유튜브 핸들(@sulsul_hanja)은 URL 안에 들어 있으므로 주소를 뺀 나머지에서 저장소 키를 확인한다.
+    html_no_urls = html.replace("https://www.youtube.com/@sulsul_hanja", "").replace("https://blog.naver.com/narcoticsh", "")
+    assert set(re.findall(r"sulsul_[a-z0-9_]+", html_no_urls)) == {"sulsul_hanja_g4_state_v1"}
     assert "localStorage.getItem" in html and "localStorage.setItem" in html
     assert "sulsul_vocab" not in html and "sulsul_hanja_g4_state_v2" not in html
     assert "겨울방학" not in html
-    log("[9] 외부 링크 1곳(BOOK_URL=blog.naver.com/narcoticsh) · 버튼 문구 정확 · 저장소 키 %s 단일" % "sulsul_hanja_g4_state_v1")
+    log("[9] 외부 링크 2곳(PDF 교재=blog.naver.com/narcoticsh · 영상= youtube.com/@sulsul_hanja) · 버튼 문구 정확 · 저장소 키 %s 단일" % "sulsul_hanja_g4_state_v1")
     log("[10] index.html %.1f KB (외부 리소스/폰트 요청 0건, 단일 HTML)" % (len(html.encode("utf-8")) / 1024))
 
     # 샘플 문항 (눈 검수용)

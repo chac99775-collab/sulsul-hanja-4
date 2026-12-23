@@ -338,13 +338,17 @@ button:focus-visible{ outline:3px solid var(--mint-deep); outline-offset:2px; }
 .btn-reset .ic{ width:15px; height:15px; }
 .btn-reset:active{ transform:scale(.97); }
 .home-book{ margin-top:16px; }
+.book-row{
+  display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  max-width:420px; margin:0 auto;
+}
 .btn-book{
-  display:flex; align-items:center; justify-content:center; gap:8px;
-  width:100%; max-width:420px; min-height:52px; margin:0 auto; padding:0 16px;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  width:100%; min-width:0; min-height:52px; padding:0 10px;
   border-radius:16px; border:1.5px solid var(--mint);
   background:var(--mint-soft); color:var(--ink);
-  font-weight:800; font-size:15.5px; letter-spacing:-.01em; text-align:center;
-  text-decoration:none; word-break:keep-all;
+  font-weight:800; font-size:clamp(14px, 4.1vw, 15.5px); letter-spacing:-.01em; text-align:center;
+  text-decoration:none; white-space:nowrap; line-height:1.2;
   transition:transform .12s ease;
 }
 .btn-book:active{ transform:scale(.97); }
@@ -806,7 +810,8 @@ button:focus-visible{ outline:3px solid var(--mint-deep); outline-offset:2px; }
   const UNITS = DATA.units;              // 24회차 (4급 신출 8 + 그 밖 16)
   const MODES = DATA.modes;              // g4 / all
   const GRADES = DATA.grades;            // 8급→4급
-  const BOOK_URL = 'https://blog.naver.com/narcoticsh';       // 인쇄용 PDF 교재 · 영상 링크 (크몽 승인 후 이 값만 교체)
+  const BOOK_URL = 'https://blog.naver.com/narcoticsh';       // 인쇄용 PDF 교재 링크 (크몽 승인 후 이 값만 교체)
+  const VIDEO_URL = 'https://www.youtube.com/@sulsul_hanja';     // 유튜브 「술술 풀리는 한자」 영상 링크
   const CIRCLED = ['①','②','③','④'];
 
   const UNIT = {};
@@ -1024,8 +1029,11 @@ button:focus-visible{ outline:3px solid var(--mint-deep); outline-offset:2px; }
       wrongCtaHtml() +
       '<div class="parts">' + partsHtml + '</div>' +
       '<div class="home-book">' +
-        '<a class="btn-book" id="book-link" href="' + BOOK_URL + '" target="_blank" rel="noopener">📖 인쇄용 PDF 교재 · 영상 보러 가기</a>' +
-        '<p class="home-book-sub">종이로 풀고 싶을 때 눌러 보세요 · 새 창에서 열려요</p>' +
+        '<div class="book-row">' +
+          '<a class="btn-book" id="book-link" href="' + BOOK_URL + '" target="_blank" rel="noopener">📖 PDF 교재</a>' +
+          '<a class="btn-book" id="video-link" href="' + VIDEO_URL + '" target="_blank" rel="noopener">▶ 영상 보기</a>' +
+        '</div>' +
+        '<p class="home-book-sub">PDF 교재와 영상은 새 창에서 열려요</p>' +
       '</div>' +
       '<div class="home-reset">' +
         '<button class="btn-reset" data-act="reset-all">' + icon('refresh') + ' 처음부터 다시 풀기</button>' +

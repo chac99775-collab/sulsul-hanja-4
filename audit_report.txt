@@ -18,8 +18,8 @@
 [7] 정답 번호: 전체 ①150 ②150 ③150 ④150 / 4급 ①50 ②50 ③50 ④50
     회차별 번호 개수 최대-최소 차이: 1 (모든 회차 ≤1)
 [8] 모드: 4급 신출 = 8회차/200자/200문항 · 8급~4급 전체 누적 = 24회차/600자/600문항
-[9] 외부 링크 1곳(BOOK_URL=blog.naver.com/narcoticsh) · 버튼 문구 정확 · 저장소 키 sulsul_hanja_g4_state_v1 단일
-[10] index.html 219.5 KB (외부 리소스/폰트 요청 0건, 단일 HTML)
+[9] 외부 링크 2곳(PDF 교재=blog.naver.com/narcoticsh · 영상= youtube.com/@sulsul_hanja) · 버튼 문구 정확 · 저장소 키 sulsul_hanja_g4_state_v1 단일
+[10] index.html 219.9 KB (외부 리소스/폰트 요청 0건, 단일 HTML)
 
 ■ 눈 검수용 샘플 (급수별 1문항씩)
   [8급] ‘日’의 훈음은?  |  →날 일 / 한 일 / 흙 토 / 아버지 부

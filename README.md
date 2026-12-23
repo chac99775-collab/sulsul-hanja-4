@@ -40,9 +40,12 @@
 - **처음부터 다시 풀기**: 홈 하단 버튼 → 확인 모달(취소 / Esc / 처음부터 다시 풀기). 확인 시 이 앱의 키만 지웁니다.
 - **틀린 문제만 다시 풀기**: 틀린 한자만 모아 다시 풀고, 맞히면 오답 목록에서 제거합니다.
 - **오답 노트**: 틀린 한자 카드(한자만 먼저 보이고 `훈음 · 낱말 보기`로 펼침), `외웠어요`로 목록에서 정리.
-- **홈 하단 교재 버튼**: `📖 인쇄용 PDF 교재 · 영상 보러 가기` → `BOOK_URL`
-  - 주소: `https://blog.naver.com/narcoticsh` (`build_web.py`의 `BOOK_URL` 상수 한 곳. 크몽 승인 후 이 값만 바꿔 다시 빌드)
-  - `target="_blank" rel="noopener"`, 외부 링크는 이 버튼 하나뿐입니다.
+- **홈 하단 버튼 2개 (나란히 배치)**:
+  1. `📖 PDF 교재` → `BOOK_URL` = `https://blog.naver.com/narcoticsh`
+  2. `▶ 영상 보기` → `VIDEO_URL` = `https://www.youtube.com/@sulsul_hanja`
+  - `build_web.py`의 `BOOK_URL`·`VIDEO_URL` 상수 두 곳 (크몽 승인 후 교재 주소는 `BOOK_URL` 값만 바꿔 다시 빌드)
+  - 둘 다 `target="_blank" rel="noopener"`, 외부 링크는 이 두 버튼뿐입니다.
+  - 320px·390px·820px에서 한 줄 나란히 배치(`white-space:nowrap`, 2열 그리드, 최대 폭 420px) — 줄바꿈·가로 넘침 0
 
 ## 파일
 
@@ -53,8 +56,9 @@
 | `web_src.html` | 화면 템플릿(스타일 + 동작 스크립트) |
 | `index.html` | 빌드 결과 (단일 파일, 약 220KB) |
 | `build_report.txt` | 빌드·무결성 검증 요약 |
-| `test_web.py` | Playwright(Chromium) 전수 테스트 — 182개 항목 |
-| `test_result.txt` | 마지막 테스트 결과 |
+| `test_web.py` | Playwright(Chromium) 전수 테스트 — 203개 항목 (`--url`로 라이브 테스트 지원) |
+| `test_result.txt` · `test_result_live.txt` | 로컬 · 라이브 마지막 테스트 결과 |
+| `shots/` · `shots_live/` | 로컬 · 라이브 스크린샷 (390px · 320px · 820px) |
 | `audit.py` · `audit_report.txt` | 2차 독립 재검수(원천 JSON ↔ 내장 데이터·600문항 재대조) |
 | `shots/` | 390px · 320px · 820px 스크린샷 (1·2차 검수 시각 검토용) |
 | `review_summary.md` | 1차·2차 검수 기록과 수정 내역 |
@@ -65,7 +69,11 @@
 python3 web_hanja_g4/build_web.py    # index.html + build_report.txt
 python3 web_hanja_g4/audit.py        # 2차 독립 재검수
 LD_LIBRARY_PATH=/workspace/.tmp/sysroot/usr/lib/x86_64-linux-gnu \
-  python3 web_hanja_g4/test_web.py   # Playwright 전수 테스트 (182개 항목)
+  python3 web_hanja_g4/test_web.py   # Playwright 전수 테스트 (203개 항목)
+
+# 라이브 사이트 테스트 (스크린샷 shots_live/ · 결과 test_result_live.txt)
+LD_LIBRARY_PATH=/workspace/.tmp/sysroot/usr/lib/x86_64-linux-gnu \
+  python3 web_hanja_g4/test_web.py --url https://chac99775-collab.github.io/sulsul-hanja-4/
 ```
 
 ## 배포 메모 (향후 `sulsul-hanja-4` GitHub 저장소)

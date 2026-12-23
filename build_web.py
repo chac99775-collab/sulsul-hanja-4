@@ -29,9 +29,11 @@ import hanja_data  # noqa: E402
 sys.path.insert(0, os.path.join(hanja_data.ROOT, "hanja_review_book"))
 import data as book_data  # noqa: E402  (SIMILAR_MAP: 모양이 비슷한 한자)
 
-# 홈 하단 버튼의 주소. 크몽 승인 후 교체할 때는 이 값만 바꾸고 다시 빌드한다.
+# 홈 하단 버튼 2개(나란히 배치)의 주소. 크몽 승인 후 교재 주소는 BOOK_URL 값만 바꾸고 다시 빌드한다.
 BOOK_URL = "https://blog.naver.com/narcoticsh"
-BOOK_LABEL = "📖 인쇄용 PDF 교재 · 영상 보러 가기"
+BOOK_LABEL = "📖 PDF 교재"
+VIDEO_URL = "https://www.youtube.com/@sulsul_hanja"
+VIDEO_LABEL = "▶ 영상 보기"
 
 STATE_KEY = "sulsul_hanja_g4_state_v1"
 
@@ -463,18 +465,23 @@ def main():
         html = f.read()
     assert "__DATA_JSON__" in html
     assert html.count("__BOOK_URL__") == 1, html.count("__BOOK_URL__")
-    html = html.replace("__DATA_JSON__", data_json).replace("__BOOK_URL__", BOOK_URL)
+    assert html.count("__VIDEO_URL__") == 1, html.count("__VIDEO_URL__")
+    html = (html.replace("__DATA_JSON__", data_json)
+                .replace("__BOOK_URL__", BOOK_URL)
+                .replace("__VIDEO_URL__", VIDEO_URL))
 
-    assert "__DATA_JSON__" not in html and "__BOOK_URL__" not in html
+    assert "__DATA_JSON__" not in html and "__BOOK_URL__" not in html and "__VIDEO_URL__" not in html
     # 외부 링크/리소스는 홈 하단 교재 버튼(blog.naver.com) 하나만 허용한다.
     ext = re.findall(r'(?:src|href)\s*=\s*["\']((?:https?:)?//[^"\']*)["\']', html)
-    bad = [u for u in ext if u != BOOK_URL]
+    bad = [u for u in ext if u not in (BOOK_URL, VIDEO_URL)]
     assert not bad, bad
     urls = re.findall(r'https?://[^\s"\'<>)]+', html)
-    assert urls == [BOOK_URL], urls
+    assert urls == [BOOK_URL, VIDEO_URL], urls
     assert html.count(BOOK_URL) == 1, html.count(BOOK_URL)
-    assert BOOK_LABEL in html
+    assert html.count(VIDEO_URL) == 1, html.count(VIDEO_URL)
+    assert BOOK_LABEL in html and VIDEO_LABEL in html
     assert ("href=\"' + BOOK_URL + '\" target=\"_blank\" rel=\"noopener\">" + BOOK_LABEL) in html, "교재 버튼 문구/속성 불일치"
+    assert ("href=\"' + VIDEO_URL + '\" target=\"_blank\" rel=\"noopener\">" + VIDEO_LABEL) in html, "영상 버튼 문구/속성 불일치"
 
     out_path = os.path.join(HERE, "index.html")
     with open(out_path, "w", encoding="utf-8") as f:
@@ -511,6 +518,11 @@ def main():
     lines.append("  회차별(20~30문항) 번호 개수 최대 차이: %d" % worst)
     lines.append("")
     lines.append("[무결성] 중복/누락 0 · 복수 정답 0 · 같은 훈음(동훈·동음) 선지 0 · 대표 낱말 빈칸 복수 정답 0")
+    lines.append("")
+    lines.append("[홈 하단 외부 링크 2개 · 나란히 배치]")
+    lines.append("  %s  → %s" % (BOOK_LABEL, BOOK_URL))
+    lines.append("  %s  → %s" % (VIDEO_LABEL, VIDEO_URL))
+    lines.append("  target=\"_blank\" rel=\"noopener\" · 외부 리소스 요청 0건")
     lines.append("[출력] %s (%.1f KB)" % (out_path, os.path.getsize(out_path) / 1024))
     with open(os.path.join(HERE, "build_report.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

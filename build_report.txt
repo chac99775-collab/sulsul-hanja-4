@@ -52,4 +52,9 @@
   회차별(20~30문항) 번호 개수 최대 차이: 1
 
 [무결성] 중복/누락 0 · 복수 정답 0 · 같은 훈음(동훈·동음) 선지 0 · 대표 낱말 빈칸 복수 정답 0
-[출력] /workspace/web_hanja_g4/index.html (219.5 KB)
+
+[홈 하단 외부 링크 2개 · 나란히 배치]
+  📖 PDF 교재  → https://blog.naver.com/narcoticsh
+  ▶ 영상 보기  → https://www.youtube.com/@sulsul_hanja
+  target="_blank" rel="noopener" · 외부 리소스 요청 0건
+[출력] /workspace/web_hanja_g4/index.html (219.9 KB)

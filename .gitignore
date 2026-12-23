@@ -1,3 +1,5 @@
 shots/
 test_result.txt
 __pycache__/
+shots_live/
+test_result_live.txt

@@ -3,8 +3,13 @@
 
 - 로컬(index.html) 서버를 띄워 실제 UI로 데이터·화면·저장소·600문항 전부를 검증
 - 390px(폰) · 320px(작은 폰) · 820px(태블릿) 가로 넘침 0건, console/page 오류 0건
-- 실행:  LD_LIBRARY_PATH=/workspace/.tmp/sysroot/usr/lib/x86_64-linux-gnu python3 web_hanja_g4/test_web.py
+- 홈 하단 버튼 2개(📖 PDF 교재 · ▶ 영상 보기): 문구·href·target/rel·나란히 배치·줄바꿈/넘침 0 검증
+- 실행(로컬):  LD_LIBRARY_PATH=/workspace/.tmp/sysroot/usr/lib/x86_64-linux-gnu python3 web_hanja_g4/test_web.py
+- 실행(라이브): LD_LIBRARY_PATH=/workspace/.tmp/sysroot/usr/lib/x86_64-linux-gnu \
+    python3 web_hanja_g4/test_web.py --url https://chac99775-collab.github.io/sulsul-hanja-4/
+  (라이브 실행은 스크린샷을 shots_live/에, 결과를 test_result_live.txt에 저장)
 """
+import argparse
 import http.server
 import json
 import os
@@ -22,6 +27,8 @@ import build_web  # noqa: E402
 SHOTS = os.path.join(HERE, "shots")
 os.makedirs(SHOTS, exist_ok=True)
 FONT_DIR = os.path.join(ROOT, "hanja_build", "shared", "fonts")
+RESULT_FILE = os.path.join(HERE, "test_result.txt")
+FONT_BASE = ""   # 로컬 실행은 '' (상대 경로) · --url 라이브 실행은 로컬 폰트 서버 주소
 
 DATA, QUESTIONS = build_web.build_data()
 ENTRIES = DATA["entries"]
@@ -35,7 +42,9 @@ FOOT = "엄마표 학습 자료실 · 술술 풀리는 한자"
 STATE_KEY = "sulsul_hanja_g4_state_v1"
 OTHER_KEY = "sulsul_vocab_g5_state_v2"
 BOOK_URL = "https://blog.naver.com/narcoticsh"
-BOOK_LABEL = "📖 인쇄용 PDF 교재 · 영상 보러 가기"
+BOOK_LABEL = "📖 PDF 교재"
+VIDEO_URL = "https://www.youtube.com/@sulsul_hanja"
+VIDEO_LABEL = "▶ 영상 보기"
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -68,18 +77,60 @@ def start_server():
     return httpd, f"http://127.0.0.1:{port}/index.html"
 
 
-TEST_FONT_CSS = """
-@font-face{font-family:'Pretendard';font-weight:100 900;src:url('/__fonts/NotoSansKR-var.ttf') format('truetype');}
-@font-face{font-family:'Jua';font-weight:400;src:url('/__fonts/NotoSansKR-Bold.ttf') format('truetype');}
-@font-face{font-family:'Noto Serif KR';font-weight:400 900;src:url('/__fonts/NotoSansCJKkr-Bold.otf') format('opentype');}
+def font_css():
+    base = FONT_BASE
+    return f"""
+@font-face{{font-family:'Pretendard';font-weight:100 900;src:url('{base}/__fonts/NotoSansKR-var.ttf') format('truetype');}}
+@font-face{{font-family:'Jua';font-weight:400;src:url('{base}/__fonts/NotoSansKR-Bold.ttf') format('truetype');}}
+@font-face{{font-family:'Noto Serif KR';font-weight:400 900;src:url('{base}/__fonts/NotoSansCJKkr-Bold.otf') format('opentype');}}
 """
 
 
 def add_fonts(page):
     try:
-        page.add_style_tag(content=TEST_FONT_CSS)
+        page.add_style_tag(content=font_css())
     except Exception:
         pass
+
+
+def book_row(page):
+    """홈 하단 버튼 2개(📖 PDF 교재 · ▶ 영상 보기)의 배치·줄바꿈·넘침 측정."""
+    return page.evaluate("""() => {
+      const b = document.querySelector('a#book-link');
+      const v = document.querySelector('a#video-link');
+      if (!b || !v) return { missing: true };
+      const br = b.getBoundingClientRect(), vr = v.getBoundingClientRect();
+      const rowEl = document.querySelector('.home-book .book-row');
+      const row = rowEl ? rowEl.getBoundingClientRect() : { left: 0, right: 0, top: 0, bottom: 0, width: 0 };
+      const p = document.querySelector('.parts').getBoundingClientRect();
+      const r = document.querySelector('.btn-reset').getBoundingClientRect();
+      const f = document.querySelector('.home-foot').getBoundingClientRect();
+      const info = (el, rc) => {
+        const cs = getComputedStyle(el);
+        return {
+          w: rc.width, h: rc.height, left: rc.left, right: rc.right, top: rc.top, bottom: rc.bottom,
+          scrollW: el.scrollWidth, clientW: el.clientWidth,
+          textOverflow: el.scrollWidth > el.clientWidth + 1,
+          whiteSpace: cs.whiteSpace,
+          fontSize: parseFloat(cs.fontSize),
+          text: el.innerText.trim(),
+        };
+      };
+      return {
+        missing: false,
+        vw: window.innerWidth,
+        book: info(b, br), video: info(v, vr),
+        row: { left: row.left, right: row.right, top: row.top, bottom: row.bottom, width: row.width },
+        after_parts: br.top > p.bottom && vr.top > p.bottom,
+        above_reset: br.bottom < r.top && vr.bottom < r.top,
+        above_foot: br.bottom < f.top && vr.bottom < f.top,
+        same_row: Math.abs(br.top - vr.top) < 1.5 && Math.abs(br.bottom - vr.bottom) < 1.5,
+        book_left_of_video: br.right <= vr.left + 0.5,
+        gap: vr.left - br.right,
+        inside_view: br.left >= -0.5 && vr.right <= window.innerWidth + 0.5,
+        row_inside_view: row.left >= -0.5 && row.right <= window.innerWidth + 0.5,
+      };
+    }""")
 
 
 def overflow(page, label, results):
@@ -100,7 +151,21 @@ def overflow(page, label, results):
 
 
 def main():
-    httpd, url = start_server()
+    global SHOTS, RESULT_FILE, FONT_BASE
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", default=None, help="라이브 URL 테스트 (예: https://chac99775-collab.github.io/sulsul-hanja-4/)")
+    args, _ = ap.parse_known_args()
+    live = bool(args.url)
+    httpd, local_url = start_server()
+    if live:
+        url = args.url
+        FONT_BASE = local_url.rsplit("/index.html", 1)[0]
+        SHOTS = os.path.join(HERE, "shots_live")
+        RESULT_FILE = os.path.join(HERE, "test_result_live.txt")
+        os.makedirs(SHOTS, exist_ok=True)
+        print("LIVE URL:", url)
+    else:
+        url = local_url
     results = []
     console_errors = []
     page_errors = []
@@ -109,6 +174,25 @@ def main():
         results.append((name, bool(cond), detail))
         if not cond:
             print("FAIL:", name, detail)
+
+    def check_book_row(label):
+        m = book_row(page)
+        if m.get("missing"):
+            ok("book row present " + label, False, m)
+            return m
+        ok("book row layout " + label,
+           m["same_row"] and m["book_left_of_video"] and m["after_parts"] and m["above_reset"] and m["above_foot"]
+           and m["inside_view"] and m["row_inside_view"] and m["gap"] >= 4,
+           {k: m[k] for k in ("vw", "same_row", "book_left_of_video", "gap", "after_parts", "above_reset", "above_foot", "inside_view", "row_inside_view")})
+        ok("book row no wrap/clip " + label,
+           m["book"]["whiteSpace"] == "nowrap" and m["video"]["whiteSpace"] == "nowrap"
+           and not m["book"]["textOverflow"] and not m["video"]["textOverflow"]
+           and m["book"]["w"] > 100 and m["video"]["w"] > 100
+           and abs(m["book"]["w"] - m["video"]["w"]) < 1.5
+           and m["book"]["h"] <= 58 and m["video"]["h"] <= 58
+           and abs(m["book"]["top"] - m["video"]["top"]) < 1.5,
+           {"book": m["book"], "video": m["video"]})
+        return m
 
     def state(page):
         raw = page.evaluate(f"localStorage.getItem('{STATE_KEY}')")
@@ -172,20 +256,21 @@ def main():
            and "한자25개·퀴즈25문항" in today and "4급1회차시작하기" in today, today[:200])
         ok("reset button on home", page.locator(".btn-reset").count() == 1)
         bk = page.locator("a#book-link")
+        vd = page.locator("a#video-link")
         ok("book link on home", bk.count() == 1)
-        if bk.count() == 1:
+        ok("video link on home", vd.count() == 1)
+        ok("old single book button removed", "인쇄용 PDF 교재" not in page.inner_text(".home-book"))
+        if bk.count() == 1 and vd.count() == 1:
             ok("book link label", bk.inner_text().strip() == BOOK_LABEL, bk.inner_text())
             ok("book link href", bk.get_attribute("href") == BOOK_URL, bk.get_attribute("href"))
             ok("book link new tab noopener", bk.get_attribute("target") == "_blank" and bk.get_attribute("rel") == "noopener",
                (bk.get_attribute("target"), bk.get_attribute("rel")))
-            order = page.evaluate("""() => {
-              const b = document.querySelector('a#book-link').getBoundingClientRect();
-              const r = document.querySelector('.btn-reset').getBoundingClientRect();
-              const p = document.querySelector('.parts').getBoundingClientRect();
-              const f = document.querySelector('.home-foot').getBoundingClientRect();
-              return { book_before_reset: b.top < r.top, after_parts: b.top > p.bottom, above_foot: b.bottom < f.top };
-            }""")
-            ok("book link placement", order["book_before_reset"] and order["after_parts"] and order["above_foot"], order)
+            ok("video link label", vd.inner_text().strip() == VIDEO_LABEL, vd.inner_text())
+            ok("video link href", vd.get_attribute("href") == VIDEO_URL, vd.get_attribute("href"))
+            ok("video link new tab noopener", vd.get_attribute("target") == "_blank" and vd.get_attribute("rel") == "noopener",
+               (vd.get_attribute("target"), vd.get_attribute("rel")))
+            m390 = check_book_row("home g4 390")
+            ok("book row order book->video", m390["book"]["left"] < m390["video"]["left"], (m390["book"]["left"], m390["video"]["left"]))
         ok("no wrong cta when empty", page.locator('[data-act="wrong-quiz"]').count() == 0)
         ok("no state written before study", page.evaluate("Object.keys(localStorage)") == [], page.evaluate("Object.keys(localStorage)"))
         overflow(page, "home g4 390", results)
@@ -214,6 +299,7 @@ def main():
         ok("single today marker in all mode", page.locator(".day-tile .dt-today").count() == 1
            and "오늘" in page.locator('.day-tile[data-unit="g8-r1"] .dt-mark').inner_text(), page.locator(".day-tile .dt-today").count())
         overflow(page, "home all 390", results)
+        check_book_row("home all 390")
         page.screenshot(path=os.path.join(SHOTS, "02_home_all_390.png"), full_page=True)
 
         # ============================================================ 3. 4급 1회차 한자 카드
@@ -536,9 +622,17 @@ def main():
             page.set_viewport_size({"width": w, "height": 844})
             page.wait_for_timeout(120)
             overflow(page, f"home g4 {w}", results)
+            check_book_row(f"home g4 {w}")
+            page.evaluate("document.querySelector('.home-book').scrollIntoView({block:'center'})")
+            page.wait_for_timeout(80)
+            page.screenshot(path=os.path.join(SHOTS, f"26_book_row_{w}.png"))
+            page.evaluate("window.scrollTo(0, 0)")
+            if w == 320:
+                page.screenshot(path=os.path.join(SHOTS, "27_home_g4_320.png"), full_page=True)
             page.locator('.mode-btn[data-mode="all"]').click()
             page.wait_for_timeout(120)
             overflow(page, f"home all {w}", results)
+            check_book_row(f"home all {w}")
             if w == 320:
                 page.screenshot(path=os.path.join(SHOTS, "17_home_all_320.png"), full_page=True)
             if w == 820:
@@ -620,7 +714,7 @@ def main():
         print("console:", console_errors[:5])
     if page_errors:
         print("pageerror:", page_errors[:5])
-    with open(os.path.join(HERE, "test_result.txt"), "w", encoding="utf-8") as f:
+    with open(RESULT_FILE, "w", encoding="utf-8") as f:
         for name, c, detail in results:
             f.write(("PASS " if c else "FAIL ") + name + ("" if c else " " + str(detail)[:200]) + "\n")
         f.write(f"\n{passed}/{len(results)} passed · console errors={len(console_errors)} · page errors={len(page_errors)}\n")

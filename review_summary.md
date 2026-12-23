@@ -1,5 +1,16 @@
 # 검수 요약 — 대한검정회 4급 한자 복습 웹 앱
 
+## 2026-12-23 변경 — 홈 하단 버튼 2개 분리·재배포
+
+- 기존 버튼 1개(`📖 인쇄용 PDF 교재 · 영상 보러 가기`) → 나란히 배치된 2개 버튼: `📖 PDF 교재`(`BOOK_URL` = `https://blog.naver.com/narcoticsh`) · `▶ 영상 보기`(`VIDEO_URL` = `https://www.youtube.com/@sulsul_hanja`), 둘 다 `target="_blank" rel="noopener"`
+- `build_web.py`: `BOOK_LABEL`·`VIDEO_URL`·`VIDEO_LABEL` 상수 분리, `__VIDEO_URL__` 치환, 외부 링크 2개(`urls == [BOOK_URL, VIDEO_URL]`) 검증
+- `web_src.html`: `.book-row` 2열 그리드(최대 폭 420px, 간격 10px) · `.btn-book` `white-space:nowrap`, `font-size:clamp(14px, 4.1vw, 15.5px)` · 버튼 문구 하단 `PDF 교재와 영상은 새 창에서 열려요`
+- `test_web.py`: 203항목으로 확장 — 두 버튼 문구·href·`_blank`/`noopener`·배치 순서·나란히(같은 행, 책→영상)·줄바꿈/넘침 0(`white-space:nowrap`, `scrollWidth <= clientWidth`)을 390/320/820px에서 검증, `--url` 라이브 테스트 지원
+- `audit.py`: 외부 URL 2개 검증(유튜브 핸들 `@sulsul_hanja`를 저장소 키 오탐에서 제외)
+- 로컬 Playwright **203/203 PASS** · audit PASS · 스크린샷(`26_book_row_390/320/820.png`, `27_home_g4_320.png`) 시각 검수: 줄바꿈·잘림 없음
+
+---
+
 검수 원칙: 모든 결과물은 전달 전에 1~2회 더 검수한다. → 빌드 자동 검증 + Playwright 1차 → 스크린샷 시각 검수 → 수정 → Playwright 2차 + 독립 재검수 + 시각 재검수.
 
 ## 1차 검수
