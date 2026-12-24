@@ -56,6 +56,6 @@
 [홈 하단 2단 링크 · 표준 레이아웃]
   윗줄   📖 PDF 학습 자료실  → https://blog.naver.com/narcoticsh
   아랫줄 ▶ 영상 보기  → https://www.youtube.com/@sulsul_hanja
-  아랫줄 🛒 PDF 교재 구매  → (빈 값 · 승인 후 입력 시 자동 표시, 지금은 숨김)
+  아랫줄 🛒 PDF 교재 구매  → https://kmong.com/@술술풀리는한자
   target="_blank" rel="noopener noreferrer" · 외부 리소스 요청 0건
 [출력] /workspace/web_hanja_g4/index.html (220.7 KB)

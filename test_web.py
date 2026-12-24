@@ -45,7 +45,7 @@ BLOG_URL = "https://blog.naver.com/narcoticsh"
 BLOG_LABEL = "📖 PDF 학습 자료실"
 VIDEO_URL = "https://www.youtube.com/@sulsul_hanja"
 VIDEO_LABEL = "▶ 영상 보기"
-KMONG_URL = ""
+KMONG_URL = "https://kmong.com/@술술풀리는한자"
 KMONG_LABEL = "🛒 PDF 교재 구매"
 
 
@@ -96,13 +96,13 @@ def add_fonts(page):
 
 
 def book_row(page):
-    """홈 하단 2단 링크(윗줄 📖 PDF 학습 자료실 · 아랫줄 ▶ 영상 보기 / KMONG_URL 빈 값이면 구매 숨김) 배치 측정."""
+    """홈 하단 2단 링크(윗줄 📖 PDF 학습 자료실 · 아랫줄 ▶ 영상 보기 + 🛒 PDF 교재 구매 나란히 · KMONG_URL 활성) 배치 측정."""
     return page.evaluate("""() => {
       const b = document.querySelector('a#blog-link');
       const v = document.querySelector('a#video-link');
       const k = document.querySelector('a#kmong-link');
-      if (!b || !v) return { missing: true };
-      const br = b.getBoundingClientRect(), vr = v.getBoundingClientRect();
+      if (!b || !v || !k) return { missing: true };
+      const br = b.getBoundingClientRect(), vr = v.getBoundingClientRect(), kr = k.getBoundingClientRect();
       const stackEl = document.querySelector('.home-book .link-stack');
       const rowEl = document.querySelector('.home-book .link-row');
       const stack = stackEl ? stackEl.getBoundingClientRect() : { left: 0, right: 0, top: 0, bottom: 0, width: 0 };
@@ -127,22 +127,28 @@ def book_row(page):
           lines: lines(el),
           fontSize: parseFloat(cs.fontSize),
           text: el.innerText.trim(),
+          href: el.getAttribute('href'),
+          target: el.getAttribute('target'),
+          rel: el.getAttribute('rel'),
         };
       };
       return {
         missing: false,
         vw: window.innerWidth,
-        blog: info(b, br), video: info(v, vr),
-        kmongHidden: !!k && getComputedStyle(k).display === 'none' && k.hasAttribute('hidden'),
+        blog: info(b, br), video: info(v, vr), kmong: info(k, kr),
+        kmongVisible: !k.hidden && getComputedStyle(k).display !== 'none' && kr.width > 0 && kr.height > 0,
         stack: { left: stack.left, right: stack.right, top: stack.top, bottom: stack.bottom, width: stack.width },
         row: { left: row.left, right: row.right, top: row.top, bottom: row.bottom, width: row.width },
-        after_parts: br.top > p.bottom && vr.top > p.bottom,
-        above_reset: br.bottom < r.top && vr.bottom < r.top,
-        above_foot: br.bottom < f.top && vr.bottom < f.top,
+        after_parts: br.top > p.bottom && vr.top > p.bottom && kr.top > p.bottom,
+        above_reset: Math.max(br.bottom, vr.bottom, kr.bottom) < r.top,
+        above_foot: Math.max(br.bottom, vr.bottom, kr.bottom) < f.top,
         blog_above_video: br.bottom <= vr.top + 0.5,
         blog_full: Math.abs(br.left - stack.left) <= 1 && Math.abs(br.width - stack.width) <= 1.5,
-        video_full: Math.abs(vr.left - stack.left) <= 1 && Math.abs(vr.width - stack.width) <= 1.5,
-        inside_view: br.left >= -0.5 && vr.right <= window.innerWidth + 0.5,
+        row_two: Math.abs(vr.top - kr.top) <= 1.5 && vr.right <= kr.left + 0.6
+                 && Math.abs(vr.width - kr.width) <= 1.5
+                 && Math.abs(vr.left - stack.left) <= 1.5 && Math.abs(kr.right - stack.right) <= 1.5
+                 && Math.abs(kr.width - stack.width / 2) <= 12,
+        inside_view: br.left >= -0.5 && vr.left >= -0.5 && kr.right <= window.innerWidth + 0.5,
         row_inside_view: row.left >= -0.5 && row.right <= window.innerWidth + 0.5,
       };
     }""")
@@ -195,17 +201,17 @@ def main():
             ok("book row present " + label, False, m)
             return m
         ok("2-tier footer layout " + label,
-           m["blog_above_video"] and m["blog_full"] and m["video_full"] and m["kmongHidden"]
+           m["blog_above_video"] and m["blog_full"] and m["row_two"] and m["kmongVisible"]
            and m["after_parts"] and m["above_reset"] and m["above_foot"]
            and m["inside_view"] and m["row_inside_view"],
-           {k: m[k] for k in ("vw", "blog_above_video", "blog_full", "video_full", "kmongHidden",
+           {k: m[k] for k in ("vw", "blog_above_video", "blog_full", "row_two", "kmongVisible",
                               "after_parts", "above_reset", "above_foot", "inside_view", "row_inside_view")})
         ok("footer buttons single line no clip " + label,
-           m["blog"]["lines"] == 1 and m["video"]["lines"] == 1
-           and not m["blog"]["textOverflow"] and not m["video"]["textOverflow"]
-           and m["blog"]["w"] > 100 and m["video"]["w"] > 100
-           and m["blog"]["h"] <= 58 and m["video"]["h"] <= 58,
-           {"blog": m["blog"], "video": m["video"]})
+           m["blog"]["lines"] == 1 and m["video"]["lines"] == 1 and m["kmong"]["lines"] == 1
+           and not m["blog"]["textOverflow"] and not m["video"]["textOverflow"] and not m["kmong"]["textOverflow"]
+           and m["blog"]["w"] > 100 and m["video"]["w"] > 100 and m["kmong"]["w"] > 100
+           and m["blog"]["h"] <= 58 and m["video"]["h"] <= 58 and m["kmong"]["h"] <= 58,
+           {"blog": m["blog"], "video": m["video"], "kmong": m["kmong"]})
         return m
 
     def state(page):
@@ -296,9 +302,13 @@ def main():
             ok("video link href", vd.get_attribute("href") == VIDEO_URL, vd.get_attribute("href"))
             ok("video link new tab noopener noreferrer", vd.get_attribute("target") == "_blank" and vd.get_attribute("rel") == "noopener noreferrer",
                (vd.get_attribute("target"), vd.get_attribute("rel")))
-            ok("kmong button hidden when KMONG_URL empty", km.count() == 1 and not km.is_visible()
-               and km.get_attribute("hidden") is not None and km.get_attribute("href") is None,
+            ok("kmong link visible (KMONG_URL active)", km.count() == 1 and km.is_visible()
+               and km.get_attribute("hidden") is None,
                (km.count(), km.is_visible() if km.count() == 1 else None))
+            ok("kmong link label", km.inner_text().strip() == KMONG_LABEL, km.inner_text())
+            ok("kmong link href", km.get_attribute("href") == KMONG_URL, km.get_attribute("href"))
+            ok("kmong link new tab noopener noreferrer", km.get_attribute("target") == "_blank" and km.get_attribute("rel") == "noopener noreferrer",
+               (km.get_attribute("target"), km.get_attribute("rel")))
             m390 = check_book_row("home g4 390")
         ok("no wrong cta when empty", page.locator('[data-act="wrong-quiz"]').count() == 0)
         ok("no state written before study", page.evaluate("Object.keys(localStorage)") == [], page.evaluate("Object.keys(localStorage)"))

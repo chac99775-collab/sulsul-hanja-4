@@ -34,7 +34,7 @@ BLOG_URL = "https://blog.naver.com/narcoticsh"
 BLOG_LABEL = "📖 PDF 학습 자료실"
 VIDEO_URL = "https://www.youtube.com/@sulsul_hanja"
 VIDEO_LABEL = "▶ 영상 보기"
-KMONG_URL = ""
+KMONG_URL = "https://kmong.com/@술술풀리는한자"
 KMONG_LABEL = "🛒 PDF 교재 구매"
 
 STATE_KEY = "sulsul_hanja_g4_state_v1"
@@ -480,7 +480,8 @@ def main():
     bad = [u for u in ext if u not in (BLOG_URL, VIDEO_URL, KMONG_URL)]
     assert not bad, bad
     urls = re.findall(r'https?://[^\s"\'<>)]+', html)
-    assert urls == [BLOG_URL, VIDEO_URL], urls
+    assert urls == [BLOG_URL, VIDEO_URL, KMONG_URL], urls
+    assert html.count(KMONG_URL) == 1, html.count(KMONG_URL)
     assert html.count(BLOG_URL) == 1, html.count(BLOG_URL)
     assert html.count(VIDEO_URL) == 1, html.count(VIDEO_URL)
     assert BLOG_LABEL in html and VIDEO_LABEL in html and KMONG_LABEL in html
