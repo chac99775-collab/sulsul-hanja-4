@@ -41,10 +41,12 @@ TITLE = "대한검정회 4급 한자 · 복습 퀴즈"
 FOOT = "엄마표 학습 자료실 · 술술 풀리는 한자"
 STATE_KEY = "sulsul_hanja_g4_state_v1"
 OTHER_KEY = "sulsul_vocab_g5_state_v2"
-BOOK_URL = "https://blog.naver.com/narcoticsh"
-BOOK_LABEL = "📖 PDF 교재"
+BLOG_URL = "https://blog.naver.com/narcoticsh"
+BLOG_LABEL = "📖 PDF 학습 자료실"
 VIDEO_URL = "https://www.youtube.com/@sulsul_hanja"
 VIDEO_LABEL = "▶ 영상 보기"
+KMONG_URL = ""
+KMONG_LABEL = "🛒 PDF 교재 구매"
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -94,24 +96,35 @@ def add_fonts(page):
 
 
 def book_row(page):
-    """홈 하단 버튼 2개(📖 PDF 교재 · ▶ 영상 보기)의 배치·줄바꿈·넘침 측정."""
+    """홈 하단 2단 링크(윗줄 📖 PDF 학습 자료실 · 아랫줄 ▶ 영상 보기 / KMONG_URL 빈 값이면 구매 숨김) 배치 측정."""
     return page.evaluate("""() => {
-      const b = document.querySelector('a#book-link');
+      const b = document.querySelector('a#blog-link');
       const v = document.querySelector('a#video-link');
+      const k = document.querySelector('a#kmong-link');
       if (!b || !v) return { missing: true };
       const br = b.getBoundingClientRect(), vr = v.getBoundingClientRect();
-      const rowEl = document.querySelector('.home-book .book-row');
+      const stackEl = document.querySelector('.home-book .link-stack');
+      const rowEl = document.querySelector('.home-book .link-row');
+      const stack = stackEl ? stackEl.getBoundingClientRect() : { left: 0, right: 0, top: 0, bottom: 0, width: 0 };
       const row = rowEl ? rowEl.getBoundingClientRect() : { left: 0, right: 0, top: 0, bottom: 0, width: 0 };
       const p = document.querySelector('.parts').getBoundingClientRect();
       const r = document.querySelector('.btn-reset').getBoundingClientRect();
       const f = document.querySelector('.home-foot').getBoundingClientRect();
+      const lines = (el) => {
+        const rg = document.createRange();
+        rg.selectNodeContents(el);
+        const rects = [...rg.getClientRects()].filter(x => x.width > 0 && x.height > 0);
+        const tops = [];
+        rects.forEach(x => { if (!tops.some(t => Math.abs(t - x.top) < 2)) tops.push(x.top); });
+        return tops.length;
+      };
       const info = (el, rc) => {
         const cs = getComputedStyle(el);
         return {
           w: rc.width, h: rc.height, left: rc.left, right: rc.right, top: rc.top, bottom: rc.bottom,
           scrollW: el.scrollWidth, clientW: el.clientWidth,
           textOverflow: el.scrollWidth > el.clientWidth + 1,
-          whiteSpace: cs.whiteSpace,
+          lines: lines(el),
           fontSize: parseFloat(cs.fontSize),
           text: el.innerText.trim(),
         };
@@ -119,14 +132,16 @@ def book_row(page):
       return {
         missing: false,
         vw: window.innerWidth,
-        book: info(b, br), video: info(v, vr),
+        blog: info(b, br), video: info(v, vr),
+        kmongHidden: !!k && getComputedStyle(k).display === 'none' && k.hasAttribute('hidden'),
+        stack: { left: stack.left, right: stack.right, top: stack.top, bottom: stack.bottom, width: stack.width },
         row: { left: row.left, right: row.right, top: row.top, bottom: row.bottom, width: row.width },
         after_parts: br.top > p.bottom && vr.top > p.bottom,
         above_reset: br.bottom < r.top && vr.bottom < r.top,
         above_foot: br.bottom < f.top && vr.bottom < f.top,
-        same_row: Math.abs(br.top - vr.top) < 1.5 && Math.abs(br.bottom - vr.bottom) < 1.5,
-        book_left_of_video: br.right <= vr.left + 0.5,
-        gap: vr.left - br.right,
+        blog_above_video: br.bottom <= vr.top + 0.5,
+        blog_full: Math.abs(br.left - stack.left) <= 1 && Math.abs(br.width - stack.width) <= 1.5,
+        video_full: Math.abs(vr.left - stack.left) <= 1 && Math.abs(vr.width - stack.width) <= 1.5,
         inside_view: br.left >= -0.5 && vr.right <= window.innerWidth + 0.5,
         row_inside_view: row.left >= -0.5 && row.right <= window.innerWidth + 0.5,
       };
@@ -179,18 +194,18 @@ def main():
         if m.get("missing"):
             ok("book row present " + label, False, m)
             return m
-        ok("book row layout " + label,
-           m["same_row"] and m["book_left_of_video"] and m["after_parts"] and m["above_reset"] and m["above_foot"]
-           and m["inside_view"] and m["row_inside_view"] and m["gap"] >= 4,
-           {k: m[k] for k in ("vw", "same_row", "book_left_of_video", "gap", "after_parts", "above_reset", "above_foot", "inside_view", "row_inside_view")})
-        ok("book row no wrap/clip " + label,
-           m["book"]["whiteSpace"] == "nowrap" and m["video"]["whiteSpace"] == "nowrap"
-           and not m["book"]["textOverflow"] and not m["video"]["textOverflow"]
-           and m["book"]["w"] > 100 and m["video"]["w"] > 100
-           and abs(m["book"]["w"] - m["video"]["w"]) < 1.5
-           and m["book"]["h"] <= 58 and m["video"]["h"] <= 58
-           and abs(m["book"]["top"] - m["video"]["top"]) < 1.5,
-           {"book": m["book"], "video": m["video"]})
+        ok("2-tier footer layout " + label,
+           m["blog_above_video"] and m["blog_full"] and m["video_full"] and m["kmongHidden"]
+           and m["after_parts"] and m["above_reset"] and m["above_foot"]
+           and m["inside_view"] and m["row_inside_view"],
+           {k: m[k] for k in ("vw", "blog_above_video", "blog_full", "video_full", "kmongHidden",
+                              "after_parts", "above_reset", "above_foot", "inside_view", "row_inside_view")})
+        ok("footer buttons single line no clip " + label,
+           m["blog"]["lines"] == 1 and m["video"]["lines"] == 1
+           and not m["blog"]["textOverflow"] and not m["video"]["textOverflow"]
+           and m["blog"]["w"] > 100 and m["video"]["w"] > 100
+           and m["blog"]["h"] <= 58 and m["video"]["h"] <= 58,
+           {"blog": m["blog"], "video": m["video"]})
         return m
 
     def state(page):
@@ -266,22 +281,25 @@ def main():
         ok("today card g4-r1", "오늘할공부" in today and "4급1회차" in today and "1~25번·25자" in today
            and "한자25개·퀴즈25문항" in today and "4급1회차시작하기" in today, today[:200])
         ok("reset button on home", page.locator(".btn-reset").count() == 1)
-        bk = page.locator("a#book-link")
+        bk = page.locator("a#blog-link")
         vd = page.locator("a#video-link")
-        ok("book link on home", bk.count() == 1)
+        km = page.locator("a#kmong-link")
+        ok("blog link on home", bk.count() == 1)
         ok("video link on home", vd.count() == 1)
         ok("old single book button removed", "인쇄용 PDF 교재" not in page.inner_text(".home-book"))
         if bk.count() == 1 and vd.count() == 1:
-            ok("book link label", bk.inner_text().strip() == BOOK_LABEL, bk.inner_text())
-            ok("book link href", bk.get_attribute("href") == BOOK_URL, bk.get_attribute("href"))
-            ok("book link new tab noopener", bk.get_attribute("target") == "_blank" and bk.get_attribute("rel") == "noopener",
+            ok("blog link label", bk.inner_text().strip() == BLOG_LABEL, bk.inner_text())
+            ok("blog link href", bk.get_attribute("href") == BLOG_URL, bk.get_attribute("href"))
+            ok("blog link new tab noopener noreferrer", bk.get_attribute("target") == "_blank" and bk.get_attribute("rel") == "noopener noreferrer",
                (bk.get_attribute("target"), bk.get_attribute("rel")))
             ok("video link label", vd.inner_text().strip() == VIDEO_LABEL, vd.inner_text())
             ok("video link href", vd.get_attribute("href") == VIDEO_URL, vd.get_attribute("href"))
-            ok("video link new tab noopener", vd.get_attribute("target") == "_blank" and vd.get_attribute("rel") == "noopener",
+            ok("video link new tab noopener noreferrer", vd.get_attribute("target") == "_blank" and vd.get_attribute("rel") == "noopener noreferrer",
                (vd.get_attribute("target"), vd.get_attribute("rel")))
+            ok("kmong button hidden when KMONG_URL empty", km.count() == 1 and not km.is_visible()
+               and km.get_attribute("hidden") is not None and km.get_attribute("href") is None,
+               (km.count(), km.is_visible() if km.count() == 1 else None))
             m390 = check_book_row("home g4 390")
-            ok("book row order book->video", m390["book"]["left"] < m390["video"]["left"], (m390["book"]["left"], m390["video"]["left"]))
         ok("no wrong cta when empty", page.locator('[data-act="wrong-quiz"]').count() == 0)
         ok("no state written before study", page.evaluate("Object.keys(localStorage)") == [], page.evaluate("Object.keys(localStorage)"))
         overflow(page, "home g4 390", results)

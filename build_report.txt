@@ -53,8 +53,9 @@
 
 [무결성] 중복/누락 0 · 복수 정답 0 · 같은 훈음(동훈·동음) 선지 0 · 대표 낱말 빈칸 복수 정답 0
 
-[홈 하단 외부 링크 2개 · 나란히 배치]
-  📖 PDF 교재  → https://blog.naver.com/narcoticsh
-  ▶ 영상 보기  → https://www.youtube.com/@sulsul_hanja
-  target="_blank" rel="noopener" · 외부 리소스 요청 0건
-[출력] /workspace/web_hanja_g4/index.html (219.9 KB)
+[홈 하단 2단 링크 · 표준 레이아웃]
+  윗줄   📖 PDF 학습 자료실  → https://blog.naver.com/narcoticsh
+  아랫줄 ▶ 영상 보기  → https://www.youtube.com/@sulsul_hanja
+  아랫줄 🛒 PDF 교재 구매  → (빈 값 · 승인 후 입력 시 자동 표시, 지금은 숨김)
+  target="_blank" rel="noopener noreferrer" · 외부 리소스 요청 0건
+[출력] /workspace/web_hanja_g4/index.html (220.7 KB)
